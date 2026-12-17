@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Environment, Credentials & Keys
+.env
+.env.*
+*.env
+!.env.example
+*.local
+*.pem
+*.key
+*.crt
+*.p12
+secrets.*
+credentials.*
+
+# Generated runtime files / logs / uploads / reports
+backend/uploads/
+backend/reports/
+*.pdf
+!docs/*.pdf
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
