@@ -6,10 +6,12 @@ from pydantic import BaseModel, Field
 # ---------------------------------------------------------------------------
 # Health & Settings Schemas
 # ---------------------------------------------------------------------------
-class OllamaStatus(BaseModel):
+class LLMStatus(BaseModel):
+    provider: str = "NVIDIA NIM"
     connected: bool
     base_url: str
     configured_model: str
+    api_key_configured: bool
     model_available: bool
     available_models: list[str] = Field(default_factory=list)
     error: Optional[str] = None
@@ -32,7 +34,7 @@ class HealthResponse(BaseModel):
     status: str
     app_name: str = "DataMind AI"
     mysql: MySQLStatus
-    ollama: OllamaStatus
+    llm: LLMStatus
 
 
 # ---------------------------------------------------------------------------

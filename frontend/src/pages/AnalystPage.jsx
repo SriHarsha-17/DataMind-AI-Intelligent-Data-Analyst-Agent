@@ -326,7 +326,7 @@ export default function AnalystPage() {
               AI Data Analyst
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Natural language to verified MySQL queries via LangGraph + Qwen 2.5 3B
+              Natural language to verified MySQL queries via LangGraph + NVIDIA Nemotron 3.5 Lightning
             </p>
           </div>
           <button

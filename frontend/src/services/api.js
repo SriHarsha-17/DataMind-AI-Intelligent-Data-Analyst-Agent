@@ -17,7 +17,7 @@ export function extractErrorMessage(err) {
 
 // Health & Dashboard
 export const fetchHealth = async () => (await api.get('/api/health')).data;
-export const fetchOllamaHealth = async () => (await api.get('/api/health/ollama')).data;
+export const fetchLlmHealth = async () => (await api.get('/api/health/llm')).data;
 export const fetchMysqlHealth = async () => (await api.get('/api/health/mysql')).data;
 export const fetchDashboard = async () => (await api.get('/api/dashboard')).data;
 

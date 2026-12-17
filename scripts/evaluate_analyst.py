@@ -2,7 +2,7 @@
 Evaluation script for DataMind AI on 10 analytical questions over
 sample_datasets/retail_sales_synthetic.csv.
 
-Computes independent Pandas ground truth, then (when MySQL & Ollama are running)
+Computes independent Pandas ground truth, then (when MySQL & NVIDIA NIM are configured)
 runs the live LangGraph AI Analyst pipeline and measures:
 - SQL execution success rate
 - Answer accuracy
@@ -126,18 +126,18 @@ def run_evaluation() -> None:
     for c in cases:
         print(f"  Q{c['id']}: {c['question']} -> Expected: {c['expected']}")
 
-    # Attempt live execution if MySQL and Ollama are configured
+    # Attempt live execution if MySQL and NVIDIA NIM are configured
     try:
         from app.database import check_mysql_connection, get_session_factory
-        from app.main import check_ollama_connection
+        from app.main import check_llm_connection
         from app.services import dataset_service, analysis_service
 
         mysql_st = check_mysql_connection()
-        ollama_st = check_ollama_connection()
-        if not mysql_st["connected"] or not ollama_st.connected:
-            print("\nLive evaluation skipped: MySQL or Ollama is not connected.")
+        llm_st = check_llm_connection()
+        if not mysql_st["connected"] or not llm_st.connected:
+            print("\nLive evaluation skipped: MySQL or NVIDIA NIM is not connected.")
             print("MySQL:", mysql_st.get("error"))
-            print("Ollama:", ollama_st.error)
+            print("NVIDIA NIM:", llm_st.error)
             return
 
         db = get_session_factory()()
@@ -152,7 +152,7 @@ def run_evaluation() -> None:
             accurate = 0
             latencies = []
 
-            print("\nRunning live LangGraph + Qwen 2.5 3B + MySQL evaluation:")
+            print("\nRunning live LangGraph + NVIDIA Nemotron 3.5 + MySQL evaluation:")
             for c in cases:
                 t0 = time.perf_counter()
                 res = analysis_service.run_analysis(db, ds.id, c["question"])

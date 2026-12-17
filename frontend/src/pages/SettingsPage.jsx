@@ -26,7 +26,7 @@ export default function SettingsPage() {
     loadHealth();
   }, []);
 
-  const ollama = health?.ollama;
+  const llm = health?.llm;
   const mysql = health?.mysql;
 
   return (
@@ -35,7 +35,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Settings</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Local Ollama LLM status, MySQL 8 connection diagnostics, and UI preferences.
+            NVIDIA NIM LLM status, MySQL 8 connection diagnostics, and UI preferences.
           </p>
         </div>
         <button
@@ -54,24 +54,24 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Ollama Status */}
+      {/* NVIDIA NIM LLM Status (never displays API keys) */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Cpu className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Ollama & Local LLM Configuration
+              NVIDIA NIM LLM Configuration
             </h2>
           </div>
-          {ollama && (
+          {llm && (
             <span
               className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${
-                ollama.connected && ollama.model_available
+                llm.connected && llm.model_available
                   ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                   : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
               }`}
             >
-              {ollama.connected && ollama.model_available ? (
+              {llm.connected && llm.model_available ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" /> Connected & Model Ready
                 </>
@@ -84,32 +84,29 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
             <div className="text-slate-400">Base URL</div>
-            <div className="font-mono text-slate-800 dark:text-slate-200 mt-0.5">
-              {ollama?.base_url || 'http://localhost:11434'}
+            <div className="font-mono text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+              {llm?.base_url || 'https://integrate.api.nvidia.com/v1'}
             </div>
           </div>
           <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
             <div className="text-slate-400">Configured Model</div>
+            <div className="font-mono text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+              {llm?.configured_model || 'nvidia/nemotron-3.5-lightning-30b-a3b'}
+            </div>
+          </div>
+          <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
+            <div className="text-slate-400">API Key Status</div>
             <div className="font-mono text-slate-800 dark:text-slate-200 mt-0.5">
-              {ollama?.configured_model || 'qwen2.5:3b'}
+              {llm?.api_key_configured ? 'Configured in .env' : 'Not set'}
             </div>
           </div>
         </div>
 
-        {ollama?.available_models?.length > 0 && (
-          <div className="text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Available local models: </span>
-            <span className="font-mono text-slate-700 dark:text-slate-300">
-              {ollama.available_models.join(', ')}
-            </span>
-          </div>
-        )}
-
-        {ollama?.error && (
-          <div className="text-xs text-amber-700 dark:text-amber-300">{ollama.error}</div>
+        {llm?.error && (
+          <div className="text-xs text-amber-700 dark:text-amber-300">{llm.error}</div>
         )}
       </div>
 

@@ -4,17 +4,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.agents import is_nvidia_key_configured
 from app.config import get_settings
 from app.database import check_mysql_connection, get_db
 from app.models import AnalysisHistory, Conversation, Dataset
 from app.routes import analysis, conversations, datasets, reports
-from app.schemas import HealthResponse, MySQLStatus, OllamaStatus
+from app.schemas import HealthResponse, LLMStatus, MySQLStatus
 
 settings = get_settings()
 
 app = FastAPI(
     title="DataMind AI",
-    description="Intelligent Local AI Data Analyst Agent powered by LangGraph, Qwen 2.5 3B (Ollama), FastAPI, and MySQL 8.",
+    description="Intelligent AI Data Analyst Agent powered by LangGraph, NVIDIA Nemotron 3.5 Lightning, FastAPI, and MySQL 8.",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -29,30 +30,51 @@ app.add_middleware(
 )
 
 
-def check_ollama_connection() -> OllamaStatus:
-    """Verify Ollama HTTP server reachability and presence of configured model."""
-    url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/tags"
+def check_llm_connection() -> LLMStatus:
+    """Verify NVIDIA NIM API key configuration and endpoint reachability."""
+    key_ok = is_nvidia_key_configured()
+    target = settings.NVIDIA_MODEL
+    base_url = settings.NVIDIA_BASE_URL.rstrip("/")
+
+    if not key_ok:
+        return LLMStatus(
+            provider="NVIDIA NIM",
+            connected=False,
+            base_url=settings.NVIDIA_BASE_URL,
+            configured_model=target,
+            api_key_configured=False,
+            model_available=False,
+            available_models=[],
+            error="NVIDIA_API_KEY is missing or still set to placeholder in .env.",
+        )
+
     try:
-        with httpx.Client(timeout=5.0) as client:
-            resp = client.get(url)
+        with httpx.Client(timeout=8.0) as client:
+            resp = client.get(
+                f"{base_url}/models",
+                headers={"Authorization": f"Bearer {settings.NVIDIA_API_KEY}"},
+            )
             resp.raise_for_status()
             data = resp.json()
-        models = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
-        target = settings.OLLAMA_MODEL
-        available = any(m == target or m.startswith(f"{target}:") for m in models)
-        return OllamaStatus(
+        models = [m.get("id", "") for m in data.get("data", []) if m.get("id")]
+        available = (target in models) if models else True
+        return LLMStatus(
+            provider="NVIDIA NIM",
             connected=True,
-            base_url=settings.OLLAMA_BASE_URL,
+            base_url=settings.NVIDIA_BASE_URL,
             configured_model=target,
+            api_key_configured=True,
             model_available=available,
-            available_models=models,
-            error=None if available else f"Model '{target}' not found. Run: ollama pull {target}",
+            available_models=models[:10],
+            error=None if available else f"Model '{target}' not listed at endpoint.",
         )
     except Exception as exc:
-        return OllamaStatus(
+        return LLMStatus(
+            provider="NVIDIA NIM",
             connected=False,
-            base_url=settings.OLLAMA_BASE_URL,
-            configured_model=settings.OLLAMA_MODEL,
+            base_url=settings.NVIDIA_BASE_URL,
+            configured_model=target,
+            api_key_configured=True,
             model_available=False,
             available_models=[],
             error=str(exc),
@@ -62,14 +84,14 @@ def check_ollama_connection() -> OllamaStatus:
 @app.get("/api/health", response_model=HealthResponse, tags=["Health"])
 def health_check():
     mysql_info = MySQLStatus(**check_mysql_connection())
-    ollama_info = check_ollama_connection()
-    overall = "healthy" if (mysql_info.connected and ollama_info.connected) else "degraded"
-    return HealthResponse(status=overall, mysql=mysql_info, ollama=ollama_info)
+    llm_info = check_llm_connection()
+    overall = "healthy" if (mysql_info.connected and llm_info.connected) else "degraded"
+    return HealthResponse(status=overall, mysql=mysql_info, llm=llm_info)
 
 
-@app.get("/api/health/ollama", response_model=OllamaStatus, tags=["Health"])
-def ollama_health():
-    return check_ollama_connection()
+@app.get("/api/health/llm", response_model=LLMStatus, tags=["Health"])
+def llm_health():
+    return check_llm_connection()
 
 
 @app.get("/api/health/mysql", response_model=MySQLStatus, tags=["Health"])

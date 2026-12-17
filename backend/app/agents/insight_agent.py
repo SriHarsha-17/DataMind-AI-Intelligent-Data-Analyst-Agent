@@ -1,9 +1,8 @@
 import json
 from typing import Any
-from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from app.config import get_settings
+from app.agents import create_nvidia_llm
 from app.agents.sql_agent import _extract_json_object
 
 
@@ -11,13 +10,7 @@ class InsightAgent:
     """Agent 2: Interprets verified SQL query results into concise business insights."""
 
     def __init__(self) -> None:
-        settings = get_settings()
-        self.llm = ChatOllama(
-            model=settings.OLLAMA_MODEL,
-            base_url=settings.OLLAMA_BASE_URL,
-            temperature=settings.OLLAMA_TEMPERATURE,
-            format="json",
-        )
+        self.llm = create_nvidia_llm()
 
     def generate_insights(
         self,

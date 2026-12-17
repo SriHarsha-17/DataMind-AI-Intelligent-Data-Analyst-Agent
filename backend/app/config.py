@@ -17,10 +17,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Ollama
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = "qwen2.5:3b"
-    OLLAMA_TEMPERATURE: float = 0.0
+    # NVIDIA NIM LLM
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_MODEL: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    NVIDIA_TEMPERATURE: float = 0.0
 
     # MySQL 8
     MYSQL_HOST: str = "localhost"

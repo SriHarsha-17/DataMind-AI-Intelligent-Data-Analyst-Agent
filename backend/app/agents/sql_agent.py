@@ -1,15 +1,14 @@
 import json
 import re
 from typing import Any
-from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from app.config import get_settings
+from app.agents import create_nvidia_llm, is_nvidia_key_configured
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
     """Safely parse a JSON object from LLM text output without eval/exec."""
-    text = raw_text.strip()
+    text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)
@@ -47,13 +46,7 @@ class SQLAnalystAgent:
     """Agent 1: Translates natural language questions into MySQL 8 SELECT queries."""
 
     def __init__(self) -> None:
-        settings = get_settings()
-        self.llm = ChatOllama(
-            model=settings.OLLAMA_MODEL,
-            base_url=settings.OLLAMA_BASE_URL,
-            temperature=settings.OLLAMA_TEMPERATURE,
-            format="json",
-        )
+        self.llm = create_nvidia_llm()
 
     def generate_sql(
         self,
@@ -65,6 +58,8 @@ class SQLAnalystAgent:
         sql_error: str | None = None,
     ) -> dict[str, Any]:
         """Generate or repair a MySQL SELECT query and return structured JSON."""
+        if not is_nvidia_key_configured():
+            raise RuntimeError("NVIDIA_API_KEY is not configured in .env.")
         schema_text = format_schema_for_prompt(table_name, columns_meta)
 
         context_lines = []
